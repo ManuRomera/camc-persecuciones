@@ -94,7 +94,13 @@ Módulo desarrollado por **Manu Romera**, miembro de **Bruma's Rol**, diseñado 
 
 ## ⚖️ Aviso legal
 
-Este paquete es un módulo complementario no oficial para uso en Foundry VTT. El código de integración se distribuye bajo licencia de código abierto.
+Este paquete es un módulo complementario no oficial para uso en Foundry VTT.
+
+## Licencia · License
+
+[MIT](LICENSE) © Manu Romera. El logotipo MR queda fuera.
+
+[MIT](LICENSE) © Manu Romera. The MR logo is not covered.
 
 ---
 
