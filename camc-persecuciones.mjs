@@ -91,18 +91,22 @@ Hooks.once("init", async () => {
 
 // 2. READY HOOK - SINCRONIZACIÓN Y APERTURA AUTOMÁTICA EN MULTIJUGADOR
 Hooks.once("ready", () => {
-  game.socket.on(`module.${MODULE_ID}`, async data => {
-    if (!data || typeof data !== "object") return;
+  // `remitente` lo pone el servidor de Foundry: no se puede falsificar desde el mensaje.
+  game.socket.on(`module.${MODULE_ID}`, async (data, remitente) => {
+    const quien = game.users.get(remitente);
+    if (!quien || !data || typeof data !== "object") return;
+    const soyDJActivo = Boolean(game.users.activeGM?.isSelf);
 
-    if (data.type === "OPEN_CHASE_HUD_ALL") {
+    if (data.type === "OPEN_CHASE_HUD_ALL" && quien.isGM) {
       openChaseHUD();
-    } else if (data.type === "REFRESH_CHASE_HUD") {
+    } else if (data.type === "REFRESH_CHASE_HUD" && quien.isGM) {
       if (chaseHUDApp && chaseHUDApp.rendered) {
         chaseHUDApp.render(false);
       }
-    } else if (data.type === "UPDATE_CHASE_STATE" && game.user.isGM) {
-      await ChaseState.update(data.changes, { showToAll: data.showToAll });
-    } else if (data.type === "CLEAR_CHASE" && game.user.isGM) {
+    } else if (data.type === "UPDATE_CHASE_STATE" && soyDJActivo) {
+      const cambios = quien.isGM ? data.changes : ChaseState.cambiosDeJugador(data.changes);
+      await ChaseState.update(cambios, { showToAll: Boolean(data.showToAll) });
+    } else if (data.type === "CLEAR_CHASE" && soyDJActivo && quien.isGM) {
       await ChaseState.clearChase();
     }
   });

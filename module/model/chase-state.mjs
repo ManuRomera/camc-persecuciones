@@ -1,3 +1,5 @@
+import { fundirParticipantes } from "./permisos.mjs";
+
 /**
  * Modelo de Estado Global para Persecuciones en Cuervos de Asgard MC.
  * Sin forzado de fases, con eliminación completa y ordenación por iniciativa.
@@ -40,6 +42,32 @@ export class ChaseState {
     const merged = foundry.utils.mergeObject(defaultState, data, { inplace: false });
     merged.participants = Array.isArray(merged.participants) ? merged.participants : [];
     return merged;
+  }
+
+  /** Reduce lo que pide un jugador a lo que el panel le deja hacer. */
+  static cambiosDeJugador(changes) {
+    const { participants, franjasMax } = this.get();
+    const cambios = {};
+    if (changes?.active === true) cambios.active = true;
+    if (Array.isArray(changes?.participants)) {
+      const actorDe = uuid => {
+        const doc = typeof uuid === "string" && uuid ? fromUuidSync(uuid) : null;
+        const actor = doc?.actor ?? doc;
+        return actor instanceof Actor && !actor.pack ? actor : null;
+      };
+      cambios.participants = fundirParticipantes(participants, changes.participants, {
+        franjasMax,
+        describir: p => {
+          const actor = actorDe(p.actorUuid);
+          const moto = actorDe(p.mountUuid);
+          if (!actor) return null;
+          const esMoto = moto?.type === "moto";
+          const visto = esMoto && p.type === "moto" ? moto : actor;   // si se añadió la moto, manda su nombre
+          return { actorUuid: p.actorUuid, mountUuid: esMoto ? p.mountUuid : null, name: visto.name, img: visto.img || "icons/svg/mystery-man.svg", type: visto.type };
+        }
+      });
+    }
+    return cambios;
   }
 
   static async update(changes, { broadcast = true, showToAll = false } = {}) {
